@@ -42,11 +42,7 @@ header {
 .logo { width: 36px; height: 36px; background: rgba(255,255,255,0.18); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
 header h1 { font-size: 17px; font-weight: 600; }
 header p { font-size: 12px; opacity: 0.7; }
-.sync-status { margin-left: auto; font-size: 12px; opacity: 0.8; display: flex; align-items: center; gap: 6px; }
-.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #6EE7A0; }
-.sync-dot.syncing { background: #FCD34D; animation: pulse 1s infinite; }
-.sync-dot.error { background: #FCA5A5; }
-@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
 
 /* LAYOUT */
 .layout { display: flex; min-height: calc(100vh - 69px); }
@@ -273,10 +269,7 @@ main { flex: 1; padding: 24px 28px; max-width: 900px; }
     <h1>Adminisztrációs segédlet</h1>
     <p>Checklist 2026/27</p>
   </div>
-  <div class="sync-status">
-    <div class="sync-dot" id="sync-dot"></div>
-    <span id="sync-label">megosztott</span>
-  </div>
+
   <button class="btn-reset" style="margin-left:12px" onclick="confirmResetAll()">↺ Visszaállít</button>
 </header>
 
@@ -551,60 +544,38 @@ const PERSON_SECTIONS = ['probanapos','ujgyerek','tavozo','ujtanar'];
 const ALL_SECTIONS = ['hianyzo','rendezveny','csopvez','probanapos','ujgyerek','tavozo','ujtanar','jegyzetek'];
 
 // ── STATE ─────────────────────────────────────────────────────────────
-let checks = {};    // shared via storage API
-let people = {};    // shared via storage API
+let checks = {};    
+let people = {};    
 let activeRole = {};// per-section filter, local only
 let notes = {};     // local only
 
-// ── STORAGE API ───────────────────────────────────────────────────────
-const CHECKS_KEY = 'school_checks_2425';
-const PEOPLE_KEY = 'school_people_2425';
+// ── STORAGE (localStorage) ────────────────────────────────────────────
+const CHECKS_KEY = 'school_checks_2627';
+const PEOPLE_KEY = 'school_people_2627';
 
-function setSyncStatus(status) {
-  const dot = document.getElementById('sync-dot');
-  const lbl = document.getElementById('sync-label');
-  dot.className = 'sync-dot' + (status === 'syncing' ? ' syncing' : status === 'error' ? ' error' : '');
-  lbl.textContent = status === 'syncing' ? 'szinkronizál…' : status === 'error' ? 'kapcsolati hiba' : 'megosztott';
-}
-
-async function loadShared() {
-  setSyncStatus('syncing');
+function loadShared() {
   try {
-    const [cr, pr] = await Promise.all([
-      window.storage.get(CHECKS_KEY, true),
-      window.storage.get(PEOPLE_KEY, true),
-    ]);
-    checks = cr ? JSON.parse(cr.value) : {};
-    people = pr ? JSON.parse(pr.value) : {probanapos:[],ujgyerek:[],tavozo:[],ujtanar:[]};
-    // ensure all person arrays exist
-    PERSON_SECTIONS.forEach(s => { if (!people[s]) people[s] = []; });
-    setSyncStatus('ok');
+    const cr = localStorage.getItem(CHECKS_KEY);
+    const pr = localStorage.getItem(PEOPLE_KEY);
+    checks = cr ? JSON.parse(cr) : {};
+    people = pr ? JSON.parse(pr) : {probanapos:[],ujgyerek:[],tavozo:[],ujtanar:[]};
   } catch(e) {
     checks = {};
     people = {probanapos:[],ujgyerek:[],tavozo:[],ujtanar:[]};
-    setSyncStatus('error');
-    console.warn('Storage load error', e);
   }
+  PERSON_SECTIONS.forEach(s => { if (!people[s]) people[s] = []; });
 }
 
 let saveTimer = null;
-async function saveChecks() {
+function saveChecks() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    setSyncStatus('syncing');
-    try {
-      await window.storage.set(CHECKS_KEY, JSON.stringify(checks), true);
-      setSyncStatus('ok');
-    } catch(e) { setSyncStatus('error'); }
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(CHECKS_KEY, JSON.stringify(checks)); } catch(e) {}
   }, 400);
 }
 
-async function savePeople() {
-  setSyncStatus('syncing');
-  try {
-    await window.storage.set(PEOPLE_KEY, JSON.stringify(people), true);
-    setSyncStatus('ok');
-  } catch(e) { setSyncStatus('error'); }
+function savePeople() {
+  try { localStorage.setItem(PEOPLE_KEY, JSON.stringify(people)); } catch(e) {}
 }
 
 function loadLocalNotes() {
@@ -804,10 +775,10 @@ function show(id) {
 }
 
 // ── RESET ALL ─────────────────────────────────────────────────────────
-async function confirmResetAll() {
-  if (!confirm('Visszaállítod az összes pipát? (Nevek és jegyzetek megmaradnak. Ez MINDENKINÉL visszaáll!)')) return;
+function confirmResetAll() {
+  if (!confirm('Visszaállítod az összes pipát? (Nevek és jegyzetek megmaradnak.)')) return;
   checks = {};
-  await saveChecks();
+  saveChecks();
   renderAll();
 }
 
@@ -819,11 +790,9 @@ function renderAll() {
 }
 
 // ── INIT ──────────────────────────────────────────────────────────────
-(async () => {
-  await loadShared();
-  loadLocalNotes();
-  renderAll();
-})();
+loadShared();
+loadLocalNotes();
+renderAll();
 </script>
 </body>
 </html>
