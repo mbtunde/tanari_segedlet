@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adminisztrációs segédlet – 2026/27</title>
+<style>
+:root {
+  --bg: #F5F4F7;
+  --surface: #FFFFFF;
+  --surface2: #EEEAF2;
+  --border: #DDD8E4;
+  --text: #1C1B20;
+  --text2: #635E6E;
+  --text3: #9C97A8;
+  --green: #6e2b69;
+  --green-light: #F3E8F2;
+  --green-mid: #9B4D96;
+  --blue: #0098ba;
+  --blue-light: #E0F5FA;
+  --purple: #6e2b69;
+  --purple-light: #F3E8F2;
+  --amber: #67b4b1;
+  --amber-light: #E8F6F5;
+  --coral: #ec008c;
+  --coral-light: #FDE6F4;
+  --gray-light: #F0EEF4;
+  --r: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.6; }
+
+/* HEADER */
+header {
+  background: linear-gradient(135deg, #6e2b69 0%, #ec008c 35%, #0098ba 75%, #67b4b1 100%);
+  color: #fff;
+  padding: 16px 28px;
+  display: flex; align-items: center; gap: 14px;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+.logo { width: 36px; height: 36px; background: rgba(255,255,255,0.18); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
+header h1 { font-size: 17px; font-weight: 600; }
+header p { font-size: 12px; opacity: 0.7; }
+.sync-status { margin-left: auto; font-size: 12px; opacity: 0.8; display: flex; align-items: center; gap: 6px; }
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #6EE7A0; }
+.sync-dot.syncing { background: #FCD34D; animation: pulse 1s infinite; }
+.sync-dot.error { background: #FCA5A5; }
+@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+/* LAYOUT */
+.layout { display: flex; min-height: calc(100vh - 69px); }
+
+/* SIDEBAR */
+nav {
+  width: 220px; flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px 10px;
+  position: sticky; top: 69px;
+  height: calc(100vh - 69px);
+  overflow-y: auto;
+}
+.nav-group-label {
+  font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.07em; color: var(--text3);
+  padding: 0 8px; margin: 14px 0 5px;
+}
+.nav-group-label:first-child { margin-top: 0; }
+.nav-btn {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 8px;
+  width: 100%; text-align: left; border: none; background: none;
+  font-size: 13.5px; color: var(--text2); cursor: pointer;
+  transition: all 0.12s;
+}
+.nav-btn:hover { background: var(--bg); color: var(--text); }
+.nav-btn.active { background: var(--green-light); color: var(--green); font-weight: 500; }
+.nav-icon { font-size: 16px; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto; font-size: 10.5px;
+  background: var(--surface2); color: var(--text3);
+  padding: 1px 6px; border-radius: 20px; font-weight: 500;
+}
+.nav-btn.active .nav-badge { background: var(--green-mid); color: #fff; }
+
+/* MAIN */
+main { flex: 1; padding: 24px 28px; max-width: 900px; }
+.section { display: none; }
+.section.active { display: block; }
+
+/* PAGE HEADER */
+.page-hdr {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 20px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--border); gap: 12px;
+}
+.page-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+.page-desc { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.prog-pill {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; padding: 8px 16px;
+  font-size: 13px; color: var(--text2);
+  white-space: nowrap; display: flex; align-items: center; gap: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.prog-pill strong { font-size: 18px; font-weight: 700; color: var(--text); }
+.prog-pct { color: var(--green); font-weight: 600; }
+
+/* ROLE FILTER BAR */
+.role-bar {
+  display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.role-btn {
+  padding: 5px 13px; border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--text2);
+  font-size: 12.5px; cursor: pointer; font-weight: 500;
+  transition: all 0.12s;
+}
+.role-btn:hover { border-color: var(--text3); color: var(--text); }
+.role-btn.active-all { background: var(--text); color: #fff; border-color: var(--text); }
+.role-btn.active-adm { background: #6e2b69; color: #fff; border-color: #6e2b69; }
+.role-btn.active-inf { background: #0098ba; color: #fff; border-color: #0098ba; }
+.role-btn.active-csop { background: #67b4b1; color: #fff; border-color: #67b4b1; }
+.role-btn.active-vez { background: #6e2b69; color: #fff; border-color: var(--green); }
+.role-btn.active-szak { background: #ec008c; color: #fff; border-color: #ec008c; }
+
+/* CARD */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r); margin-bottom: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06); overflow: hidden;
+}
+.card-head {
+  padding: 12px 16px; display: flex; align-items: center; gap: 10px;
+  background: var(--surface2); border-bottom: 1px solid var(--border);
+}
+.card-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.card-title { font-size: 14px; font-weight: 600; }
+.card-sub { font-size: 11.5px; color: var(--text3); margin-top: 1px; }
+.card-prog { margin-left: auto; display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.mini-wrap { width: 60px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.mini-bar { height: 100%; background: var(--green-mid); border-radius: 2px; transition: width 0.3s; }
+.card-pct { font-size: 11.5px; color: var(--text3); }
+
+/* TASK ROW */
+.task-row {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 9px 16px; cursor: pointer;
+  transition: background 0.1s;
+  border-bottom: 1px solid var(--bg);
+}
+.task-row:last-child { border-bottom: none; }
+.task-row:hover { background: #FAFAF8; }
+.task-row.hidden-by-filter { display: none; }
+.cb {
+  width: 19px; height: 19px; border: 1.5px solid var(--border);
+  border-radius: 5px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 2px; transition: all 0.15s; background: #fff;
+}
+.cb.done { background: var(--green); border-color: var(--green); }
+.cb.done::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 700; }
+.task-text { font-size: 13.5px; flex: 1; line-height: 1.5; }
+.task-text.done { color: var(--text3); text-decoration: line-through; }
+.role-tag {
+  font-size: 10.5px; color: #fff; padding: 2px 8px;
+  border-radius: 20px; white-space: nowrap; flex-shrink: 0; margin-top: 3px;
+}
+.tag-adm { background: var(--purple); }
+.tag-inf { background: var(--blue); }
+.tag-csop { background: var(--amber); color: #fff; }
+.tag-vez { background: var(--green); }
+.tag-szak { background: var(--coral); }
+.tag-uj { background: var(--text3); }
+
+/* PERSON SECTIONS */
+.person-card { margin-bottom: 14px; }
+.person-hdr {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--green-light); color: var(--green);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+.btn-del-person {
+  background: none; border: none; color: var(--text3);
+  cursor: pointer; font-size: 15px; padding: 2px 4px; margin-left: 4px;
+  border-radius: 4px;
+}
+.btn-del-person:hover { background: var(--coral-light); color: var(--coral); }
+
+/* ADD PERSON */
+.add-row {
+  display: flex; gap: 8px; padding: 12px 16px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r); box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  margin-top: 6px;
+}
+.add-input {
+  flex: 1; padding: 7px 12px; font-size: 13.5px;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--bg); color: var(--text); outline: none;
+}
+.add-input:focus { border-color: var(--green); background: #fff; }
+.btn-add {
+  padding: 7px 15px; border-radius: 7px;
+  background: var(--green); color: #fff;
+  border: none; cursor: pointer; font-size: 13.5px; font-weight: 500;
+}
+.btn-add:hover { opacity: 0.88; }
+
+/* SIMPLE LIST */
+.simple-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 9px 16px; font-size: 13.5px;
+  border-bottom: 1px solid var(--bg); line-height: 1.5;
+}
+.simple-item:last-child { border-bottom: none; }
+.bullet { color: var(--green); flex-shrink: 0; margin-top: 4px; font-size: 12px; }
+
+/* NOTES */
+.notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.note-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; }
+.note-label { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 7px; }
+.note-ta {
+  width: 100%; min-height: 90px; resize: vertical;
+  font-size: 13px; font-family: inherit; line-height: 1.6;
+  border: 1px solid var(--border); border-radius: 7px;
+  padding: 9px 11px; background: var(--bg); color: var(--text); outline: none;
+}
+.note-ta:focus { border-color: var(--green); background: #fff; }
+.note-wide { grid-column: 1 / -1; }
+
+/* HINT */
+.hint {
+  background: var(--green-light); border: 1px solid #B0DCC4;
+  border-radius: var(--r); padding: 12px 16px;
+  font-size: 13px; color: #1A4A35; margin-bottom: 16px;
+}
+
+/* RESET BTN */
+.btn-reset {
+  background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28);
+  color: #fff; padding: 6px 13px; border-radius: 7px;
+  cursor: pointer; font-size: 12.5px; font-weight: 500;
+}
+.btn-reset:hover { background: rgba(255,255,255,0.24); }
+
+/* EMPTY STATE */
+.empty { text-align: center; padding: 32px 20px; color: var(--text3); font-size: 13.5px; }
+
+@media (max-width: 680px) {
+  nav { display: none; }
+  main { padding: 16px; }
+  .notes-grid { grid-template-columns: 1fr; }
+  .note-wide { grid-column: 1; }
+  header { padding: 12px 16px; }
+  header h1 { font-size: 15px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🏫</div>
+  <div>
+    <h1>Adminisztrációs segédlet</h1>
+    <p>Checklist 2026/27</p>
+  </div>
+  <div class="sync-status">
+    <div class="sync-dot" id="sync-dot"></div>
+    <span id="sync-label">megosztott</span>
+  </div>
+  <button class="btn-reset" style="margin-left:12px" onclick="confirmResetAll()">↺ Visszaállít</button>
+</header>
+
+<div class="layout">
+<nav>
+  <div class="nav-group-label">Tanári feladatok</div>
+  <button class="nav-btn active" onclick="show('hianyzo')" id="nb-hianyzo">
+    <span class="nav-icon">🤒</span> Ha hiányzom
+    <span class="nav-badge" id="nbadge-hianyzo"></span>
+  </button>
+  <button class="nav-btn" onclick="show('rendezveny')" id="nb-rendezveny">
+    <span class="nav-icon">🎒</span> Rendezvény
+    <span class="nav-badge" id="nbadge-rendezveny"></span>
+  </button>
+  <button class="nav-btn" onclick="show('csopvez')" id="nb-csopvez">
+    <span class="nav-icon">👥</span> Csoportvezetők
+    <span class="nav-badge" id="nbadge-csopvez"></span>
+  </button>
+
+  <div class="nav-group-label">Gyerekek</div>
+  <button class="nav-btn" onclick="show('probanapos')" id="nb-probanapos">
+    <span class="nav-icon">🔍</span> Próbanapos gyerek
+    <span class="nav-badge" id="nbadge-probanapos"></span>
+  </button>
+  <button class="nav-btn" onclick="show('ujgyerek')" id="nb-ujgyerek">
+    <span class="nav-icon">⭐</span> Új gyerek
+    <span class="nav-badge" id="nbadge-ujgyerek"></span>
+  </button>
+  <button class="nav-btn" onclick="show('tavozo')" id="nb-tavozo">
+    <span class="nav-icon">👋</span> Távozó gyerek
+    <span class="nav-badge" id="nbadge-tavozo"></span>
+  </button>
+
+  <div class="nav-group-label">Tantestület</div>
+  <button class="nav-btn" onclick="show('ujtanar')" id="nb-ujtanar">
+    <span class="nav-icon">🆕</span> Új tanár
+    <span class="nav-badge" id="nbadge-ujtanar"></span>
+  </button>
+
+  <div class="nav-group-label">Egyéb</div>
+  <button class="nav-btn" onclick="show('jegyzetek')" id="nb-jegyzetek">
+    <span class="nav-icon">📝</span> Jegyzetek
+  </button>
+</nav>
+
+<main>
+
+<!-- HA HIÁNYZOM -->
+<div class="section active" id="sec-hianyzo">
+  <div class="page-hdr">
+    <div><div class="page-title">🤒 Ha hiányzom</div><div class="page-desc">Pipáld ki a lépéseket mielőtt elmész</div></div>
+    <div class="prog-pill"><strong id="prog-hianyzo-n">0</strong><span id="prog-hianyzo-t">/8</span><span class="prog-pct" id="prog-hianyzo-p">0%</span></div>
+  </div>
+  <div class="card"><div id="list-hianyzo"></div></div>
+</div>
+
+<!-- RENDEZVÉNY -->
+<div class="section" id="sec-rendezveny">
+  <div class="page-hdr">
+    <div><div class="page-title">🎒 Rendezvény / kirándulás</div><div class="page-desc">Minden eseményre futtasd végig ezt a listát</div></div>
+    <div class="prog-pill"><strong id="prog-rendezveny-n">0</strong><span id="prog-rendezveny-t">/15</span><span class="prog-pct" id="prog-rendezveny-p">0%</span></div>
+  </div>
+  <div class="card"><div id="list-rendezveny"></div></div>
+</div>
+
+<!-- CSOPORTVEZETŐ -->
+<div class="section" id="sec-csopvez">
+  <div class="page-hdr">
+    <div><div class="page-title">👥 Csoportvezetők feladatai</div><div class="page-desc">Folyamatos kötelezettségek – a részleteket lásd az összefoglaló doksiban</div></div>
+  </div>
+  <div class="hint">📌 Ezek rendszeres, visszatérő feladatok. A részletes leírást az összefoglaló dokumentum tartalmazza.</div>
+  <div class="card"><div id="list-csopvez"></div></div>
+</div>
+
+<!-- PRÓBANAPOS -->
+<div class="section" id="sec-probanapos">
+  <div class="page-hdr">
+    <div><div class="page-title">🔍 Próbanapos gyerek</div><div class="page-desc">Adj hozzá gyereket – minden személynek saját nyomon követés</div></div>
+  </div>
+  <div class="role-bar" id="rolebar-probanapos"></div>
+  <div id="people-probanapos"></div>
+  <div class="add-row">
+    <input class="add-input" id="inp-probanapos" placeholder="Gyerek neve…" onkeydown="if(event.key==='Enter')addPerson('probanapos')">
+    <button class="btn-add" onclick="addPerson('probanapos')">+ Hozzáad</button>
+  </div>
+</div>
+
+<!-- ÚJ GYEREK -->
+<div class="section" id="sec-ujgyerek">
+  <div class="page-hdr">
+    <div><div class="page-title">⭐ Új gyerek – beiratkozás</div><div class="page-desc">Minden beíratott diákhoz külön folyamat</div></div>
+  </div>
+  <div class="role-bar" id="rolebar-ujgyerek"></div>
+  <div id="people-ujgyerek"></div>
+  <div class="add-row">
+    <input class="add-input" id="inp-ujgyerek" placeholder="Gyerek neve…" onkeydown="if(event.key==='Enter')addPerson('ujgyerek')">
+    <button class="btn-add" onclick="addPerson('ujgyerek')">+ Hozzáad</button>
+  </div>
+</div>
+
+<!-- TÁVOZÓ -->
+<div class="section" id="sec-tavozo">
+  <div class="page-hdr">
+    <div><div class="page-title">👋 Távozó gyerek</div><div class="page-desc">Kilépő diákok adminisztrációja</div></div>
+  </div>
+  <div class="role-bar" id="rolebar-tavozo"></div>
+  <div id="people-tavozo"></div>
+  <div class="add-row">
+    <input class="add-input" id="inp-tavozo" placeholder="Gyerek neve…" onkeydown="if(event.key==='Enter')addPerson('tavozo')">
+    <button class="btn-add" onclick="addPerson('tavozo')">+ Hozzáad</button>
+  </div>
+</div>
+
+<!-- ÚJ TANÁR -->
+<div class="section" id="sec-ujtanar">
+  <div class="page-hdr">
+    <div><div class="page-title">🆕 Új tanár beillesztése</div><div class="page-desc">Minden új kollégához saját nyomon követés</div></div>
+  </div>
+  <div class="role-bar" id="rolebar-ujtanar"></div>
+  <div id="people-ujtanar"></div>
+  <div class="add-row">
+    <input class="add-input" id="inp-ujtanar" placeholder="Kolléga neve…" onkeydown="if(event.key==='Enter')addPerson('ujtanar')">
+    <button class="btn-add" onclick="addPerson('ujtanar')">+ Hozzáad</button>
+  </div>
+</div>
+
+<!-- JEGYZETEK -->
+<div class="section" id="sec-jegyzetek">
+  <div class="page-hdr"><div><div class="page-title">📝 Jegyzetek</div><div class="page-desc">Szabad feljegyzések – csak a te böngésződben tárolódnak</div></div></div>
+  <div class="notes-grid">
+    <div class="note-card note-wide"><div class="note-label">📌 Emlékeztetők</div><textarea class="note-ta" id="note1" placeholder="Fontos határidők, üzenetek…"></textarea></div>
+    <div class="note-card"><div class="note-label">👨‍👩‍👧 Szülői kapcsolatok</div><textarea class="note-ta" id="note2" placeholder="Megbeszélések, visszajelzések…"></textarea></div>
+    <div class="note-card"><div class="note-label">🎓 Diákok – figyelendő esetek</div><textarea class="note-ta" id="note3" placeholder="Felzárkóztatás, különleges helyzetek…"></textarea></div>
+    <div class="note-card"><div class="note-label">💡 Ötletek</div><textarea class="note-ta" id="note4" placeholder="Módszertani ötletek, következő évre…"></textarea></div>
+    <div class="note-card"><div class="note-label">📅 Közelgő határidők</div><textarea class="note-ta" id="note5" placeholder="Dátumok, leadandók…"></textarea></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+const SIMPLE = {
+  hianyzo: [
+    {t:'Szólni a közvetlen kollégának'},
+    {t:'Engedélyt kérni a munkaközösség-vezetőtől'},
+    {t:'Tájékoztatni a vezetőséget'},
+    {t:'Beírni a naptárba'},
+    {t:'Beírni a hiányzásos drive táblázatba'},
+    {t:'Anyagot küldeni a helyettesítőnek'},
+    {t:'Ebédet lemondani'},
+    {t:'Jelezni, mikor jövök vissza'},
+  ],
+  rendezveny: [
+    {t:'Időpont kitűzése, egyeztetése a vezetőséggel és tantestülettel'},
+    {t:'Érintett osztályok, személyek, létszám meghatározása'},
+    {t:'Helyszín kiválasztása és lefoglalása'},
+    {t:'Programok összeállítása'},
+    {t:'Felelősök kijelölése'},
+    {t:'Előzetes feladatok listázása és kiosztása'},
+    {t:'Eszközigény felmérése'},
+    {t:'Meghívottak listájának összeállítása'},
+    {t:'Ebédlemondás szükséges-e?'},
+    {t:'Tanárok ebédje – elrakni vagy lemondani'},
+    {t:'Naptárba beírni'},
+    {t:'Szülők értesítése időben'},
+    {t:'Utazás szervezése, bejelentése, jegyvásárlás'},
+    {t:'Költség tisztázása'},
+    {t:'Email írás szülőknek és tantestületnek (szaktanárok érintettsége)'},
+  ],
+};
+
+const CSOPVEZ_LIST = [
+  'Beszélgetőkörök megtartása',
+  'Napközisek tájékoztatása azonnal, ha jön délutánnal kapcsolatos info',
+  'Naptár vezetése',
+  'Házirend ismertetése',
+  'Tanulói hiányzások napi szintű vezetése',
+  'Krétában hiányzás vezetése osztályfőnökként',
+  'Évi 2 szülői értekezlet (törvény által előírt)',
+  'Évi 2 fogadóóra (törvény által előírt)',
+  'Kirándulások szervezése',
+  'Kommunikáció a szülőkkel',
+  'Konfliktuskezelés',
+  'Pénteki programok',
+  'Próbahetesek fogadása, felmérése',
+  'Félévi és évvégi dokumentáció',
+];
+
+// role keys: 'vez','adm','inf','csop','szak','uj',''
+const PEOPLE_TASKS = {
+  probanapos: [
+    {t:'Írásos jelentkezés szakvéleménnyel', r:'', rc:''},
+    {t:'Elérhetőségek tisztázása (táblán lévő sablon kitöltése)', r:'vezetőség', rc:'vez'},
+    {t:'Szülői beszélgetés a vezetőséggel', r:'vezetőség', rc:'vez'},
+    {t:'Próbanapot naptárba felvinni (név, osztály, csoport)', r:'adm.', rc:'adm'},
+    {t:'Csoportba sorolás (pl. 2 nap itt, 2 nap ott)', r:'mkv.', rc:'vez'},
+    {t:'Tanuló fogadása, körbevezetése az iskolában', r:'csopvez.', rc:'csop'},
+    {t:'Előző iskolai dokumentáció elkérése (Kréta kivonat)', r:'csopvez.', rc:'csop'},
+    {t:'Szülőknek visszajelzés a próbahét során', r:'csopvez.', rc:'csop'},
+    {t:'Felmérés angolból', r:'szaktanár', rc:'szak'},
+    {t:'Felmérés matekból', r:'szaktanár', rc:'szak'},
+    {t:'Felmérés magyarból', r:'szaktanár', rc:'szak'},
+    {t:'Szociális felmérés', r:'csopvez.', rc:'csop'},
+    {t:'Tantestületi döntés', r:'tantestület', rc:'vez'},
+    {t:'Szülői beszélgetés a csoportvezetővel', r:'csopvez.', rc:'csop'},
+    {t:'Ha pozitív: beiratkozási folyamat elindítása (→ Új gyerek lap)', r:'', rc:''},
+  ],
+  ujgyerek: [
+    {t:'Tanulói adatlap kitöltetése szülőkkel (online)', r:'csopvez.', rc:'csop'},
+    {t:'Felírni a tanári táblára az elérhetőségeket (baleset esetén)', r:'csopvez.', rc:'csop'},
+    {t:'Drive gyerekek táblázatba bevinni', r:'csopvez.', rc:'csop'},
+    {t:'Új szülők tájékoztatása, üdvözlő email küldése', r:'csopvez.', rc:'csop'},
+    {t:'Kréta', r:'adm.', rc:'adm'},
+    {t:'Beírási napló', r:'adm.', rc:'adm'},
+    {t:'Szerződés', r:'adm.', rc:'adm'},
+    {t:'Előző iskolai dokumentáció elkérése (bizonyítvány)', r:'adm.', rc:'adm'},
+    {t:'Szülők felvétele a Facebook csoportba', r:'adm.', rc:'adm'},
+    {t:'Email cím létrehozása a gyereknek', r:'inf.', rc:'inf'},
+    {t:'Szülők felvezetése TAI mindenkire', r:'inf.', rc:'inf'},
+    {t:'Szülők hozzáadása a csoport email listához', r:'inf.', rc:'inf'},
+    {t:'Új adatlap nyomtatása', r:'inf.', rc:'inf'},
+    {t:'Hiányzás táblázatba felvenni', r:'adm.', rc:'adm'},
+  ],
+  tavozo: [
+    {t:'Napló dokumentáció készre', r:'csopvez.', rc:'csop'},
+    {t:'Ki kell szedni a naplóból', r:'adm.', rc:'adm'},
+    {t:'Ki kell írni a beiratkozási naplóból', r:'adm.', rc:'adm'},
+    {t:'Törzslap nyomtatása', r:'adm.', rc:'adm'},
+    {t:'Hiányzási táblázatból törölni', r:'adm.', rc:'adm'},
+    {t:'Gyerek táblázatokból minden fülön eltávolítani', r:'csopvez.', rc:'csop'},
+    {t:'Motimore-ból kiszedni', r:'inf.', rc:'inf'},
+    {t:'Matific alkalmazásból kiszedni', r:'inf.', rc:'inf'},
+    {t:'Akriel alkalmazásból kiszedni', r:'inf.', rc:'inf'},
+    {t:'Email account felfüggesztése', r:'inf.', rc:'inf'},
+    {t:'KIR kiírás', r:'adm.', rc:'adm'},
+    {t:'Könyveket visszavinni', r:'csopvez.', rc:'csop'},
+    {t:'Szülők levételése email listákról', r:'inf.', rc:'inf'},
+    {t:'Szülők levételése Facebookról', r:'inf.', rc:'inf'},
+  ],
+  ujtanar: [
+    {t:'Hospitálás, munkafolyamatok megismerése', r:'új tanár', rc:'uj'},
+    {t:'Beszélgetőkörök látogatása', r:'új tanár', rc:'uj'},
+    {t:'Összefoglaló doksi és checklist elolvasása', r:'új tanár', rc:'uj'},
+    {t:'Email cím létrehozása', r:'inf.', rc:'inf'},
+    {t:'Hozzáférés a megosztott meghajtókhoz', r:'inf.', rc:'inf'},
+    {t:'Facebook csoportba felvétel', r:'inf.', rc:'inf'},
+    {t:'Messenger csoportba felvétel', r:'inf.', rc:'inf'},
+    {t:'Közös levelezőlistára felvétel', r:'inf.', rc:'inf'},
+    {t:'Teljes munkaköri leírás átadása', r:'vezetőség', rc:'vez'},
+    {t:'Naptárhoz hozzáadni', r:'inf.', rc:'inf'},
+    {t:'Mentor hozzárendelése', r:'mkv.', rc:'vez'},
+    {t:'Nyomtató használati utasítás', r:'mkv.', rc:'vez'},
+    {t:'Tájékoztatás adminisztratív feladatokról és naptárról', r:'mkv.', rc:'vez'},
+    {t:'Első időszakról való beszélgetés', r:'vezetőség', rc:'vez'},
+    {t:'Bemutatkozó irat és kép elkészítése', r:'mkv.', rc:'vez'},
+    {t:'Felvinni a tanári listára (név, email, telefonszám)', r:'mkv.', rc:'vez'},
+    {t:'Tanári hiányzásos mappába felvinni', r:'mkv.', rc:'vez'},
+  ],
+};
+
+const ROLE_DEFS = {
+  vez:  {label:'Vezetőség / mkv.', cls:'active-vez'},
+  adm:  {label:'Adminisztráció',   cls:'active-adm'},
+  inf:  {label:'Informatika',      cls:'active-inf'},
+  csop: {label:'Csoportvezető',    cls:'active-csop'},
+  szak: {label:'Szaktanár',        cls:'active-szak'},
+};
+
+const PERSON_SECTIONS = ['probanapos','ujgyerek','tavozo','ujtanar'];
+const ALL_SECTIONS = ['hianyzo','rendezveny','csopvez','probanapos','ujgyerek','tavozo','ujtanar','jegyzetek'];
+
+// ── STATE ─────────────────────────────────────────────────────────────
+let checks = {};    // shared via storage API
+let people = {};    // shared via storage API
+let activeRole = {};// per-section filter, local only
+let notes = {};     // local only
+
+// ── STORAGE API ───────────────────────────────────────────────────────
+const CHECKS_KEY = 'school_checks_2425';
+const PEOPLE_KEY = 'school_people_2425';
+
+function setSyncStatus(status) {
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  dot.className = 'sync-dot' + (status === 'syncing' ? ' syncing' : status === 'error' ? ' error' : '');
+  lbl.textContent = status === 'syncing' ? 'szinkronizál…' : status === 'error' ? 'kapcsolati hiba' : 'megosztott';
+}
+
+async function loadShared() {
+  setSyncStatus('syncing');
+  try {
+    const [cr, pr] = await Promise.all([
+      window.storage.get(CHECKS_KEY, true),
+      window.storage.get(PEOPLE_KEY, true),
+    ]);
+    checks = cr ? JSON.parse(cr.value) : {};
+    people = pr ? JSON.parse(pr.value) : {probanapos:[],ujgyerek:[],tavozo:[],ujtanar:[]};
+    // ensure all person arrays exist
+    PERSON_SECTIONS.forEach(s => { if (!people[s]) people[s] = []; });
+    setSyncStatus('ok');
+  } catch(e) {
+    checks = {};
+    people = {probanapos:[],ujgyerek:[],tavozo:[],ujtanar:[]};
+    setSyncStatus('error');
+    console.warn('Storage load error', e);
+  }
+}
+
+let saveTimer = null;
+async function saveChecks() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    setSyncStatus('syncing');
+    try {
+      await window.storage.set(CHECKS_KEY, JSON.stringify(checks), true);
+      setSyncStatus('ok');
+    } catch(e) { setSyncStatus('error'); }
+  }, 400);
+}
+
+async function savePeople() {
+  setSyncStatus('syncing');
+  try {
+    await window.storage.set(PEOPLE_KEY, JSON.stringify(people), true);
+    setSyncStatus('ok');
+  } catch(e) { setSyncStatus('error'); }
+}
+
+function loadLocalNotes() {
+  ['note1','note2','note3','note4','note5'].forEach(id => {
+    try { notes[id] = localStorage.getItem('tn_'+id) || ''; } catch(e) { notes[id]=''; }
+    const el = document.getElementById(id);
+    if (el) { el.value = notes[id]; el.oninput = () => { try { localStorage.setItem('tn_'+id, el.value); } catch(e){} }; }
+  });
+}
+
+// ── RENDER HELPERS ────────────────────────────────────────────────────
+function roleTagHTML(rc, r) {
+  if (!r) return '';
+  return `<span class="role-tag tag-${rc||'uj'}">${r}</span>`;
+}
+
+function renderRoleBar(secId) {
+  const bar = document.getElementById('rolebar-' + secId);
+  if (!bar) return;
+  const tasks = PEOPLE_TASKS[secId];
+  const rcs = [...new Set(tasks.map(t => t.rc).filter(Boolean))];
+  const cur = activeRole[secId] || 'all';
+  let html = `<button class="role-btn ${cur==='all'?'active-all':''}" onclick="setRole('${secId}','all')">Összes</button>`;
+  rcs.forEach(rc => {
+    const def = ROLE_DEFS[rc];
+    if (!def) return;
+    html += `<button class="role-btn ${cur===rc ? def.cls : ''}" onclick="setRole('${secId}','${rc}')">${def.label}</button>`;
+  });
+  bar.innerHTML = html;
+}
+
+function setRole(secId, rc) {
+  activeRole[secId] = rc;
+  renderRoleBar(secId);
+  applyRoleFilter(secId);
+}
+
+function applyRoleFilter(secId) {
+  const cur = activeRole[secId] || 'all';
+  document.querySelectorAll(`#people-${secId} .task-row`).forEach(row => {
+    const rowRc = row.dataset.rc || '';
+    row.classList.toggle('hidden-by-filter', cur !== 'all' && rowRc !== cur);
+  });
+}
+
+// ── SIMPLE CHECKLISTS ─────────────────────────────────────────────────
+function renderSimple(secId) {
+  const tasks = SIMPLE[secId];
+  const list = document.getElementById('list-' + secId);
+  list.innerHTML = tasks.map((t, i) => {
+    const k = secId + '_' + i;
+    const done = !!checks[k];
+    return `<div class="task-row" onclick="toggleSimple('${secId}',${i})">
+      <div class="cb ${done?'done':''}"></div>
+      <span class="task-text ${done?'done':''}">${t.t}</span>
+    </div>`;
+  }).join('');
+  updateSimpleProgress(secId);
+  updateNavBadge(secId);
+}
+
+function toggleSimple(secId, i) {
+  const k = secId + '_' + i;
+  checks[k] = !checks[k];
+  saveChecks();
+  renderSimple(secId);
+}
+
+function updateSimpleProgress(secId) {
+  const tasks = SIMPLE[secId];
+  const done = tasks.filter((_,i) => checks[secId+'_'+i]).length;
+  const total = tasks.length;
+  const pct = Math.round(done/total*100);
+  const n = document.getElementById('prog-'+secId+'-n');
+  const t = document.getElementById('prog-'+secId+'-t');
+  const p = document.getElementById('prog-'+secId+'-p');
+  if (n) { n.textContent = done; t.textContent = '/'+total; p.textContent = pct+'%'; }
+}
+
+// ── CSOPORTVEZETŐ (simple list, no checkboxes) ────────────────────────
+function renderCsopvez() {
+  document.getElementById('list-csopvez').innerHTML =
+    CSOPVEZ_LIST.map(t => `<div class="simple-item"><span class="bullet">▸</span>${t}</div>`).join('');
+}
+
+// ── PERSON SECTIONS ───────────────────────────────────────────────────
+function renderPeopleSection(secId) {
+  const container = document.getElementById('people-' + secId);
+  const ppl = people[secId] || [];
+  const tasks = PEOPLE_TASKS[secId];
+
+  if (ppl.length === 0) {
+    container.innerHTML = `<div class="empty">Még senki sincs hozzáadva. Adj hozzá nevet lent!</div>`;
+    updateNavBadge(secId);
+    return;
+  }
+
+  container.innerHTML = ppl.map((name, pi) => {
+    const total = tasks.length;
+    const done = tasks.filter((_,ti) => checks[secId+'_'+pi+'_'+ti]).length;
+    const pct = Math.round(done/total*100);
+    const initials = name.split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+    return `<div class="card person-card">
+      <div class="card-head person-hdr">
+        <div class="avatar">${initials}</div>
+        <div>
+          <div class="card-title">${name}</div>
+          <div class="card-sub">${done} / ${total} elvégezve</div>
+        </div>
+        <div class="card-prog">
+          <div class="mini-wrap"><div class="mini-bar" style="width:${pct}%"></div></div>
+          <span class="card-pct">${pct}%</span>
+        </div>
+        <button class="btn-del-person" onclick="deletePerson('${secId}',${pi})" title="Törlés">✕</button>
+      </div>
+      <div>
+        ${tasks.map((t,ti) => {
+          const k = secId+'_'+pi+'_'+ti;
+          const done = !!checks[k];
+          return `<div class="task-row" data-rc="${t.rc||''}" onclick="togglePerson('${secId}',${pi},${ti})">
+            <div class="cb ${done?'done':''}"></div>
+            <span class="task-text ${done?'done':''}">${t.t}</span>
+            ${roleTagHTML(t.rc, t.r)}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  renderRoleBar(secId);
+  applyRoleFilter(secId);
+  updateNavBadge(secId);
+}
+
+function togglePerson(secId, pi, ti) {
+  const k = secId+'_'+pi+'_'+ti;
+  checks[k] = !checks[k];
+  saveChecks();
+  renderPeopleSection(secId);
+}
+
+function addPerson(secId) {
+  const inp = document.getElementById('inp-' + secId);
+  const name = inp.value.trim();
+  if (!name) return;
+  people[secId].push(name);
+  savePeople();
+  inp.value = '';
+  renderPeopleSection(secId);
+}
+
+function deletePerson(secId, pi) {
+  const name = people[secId][pi];
+  if (!confirm('"' + name + '" törlése? Minden pipája elvész.')) return;
+  const tasks = PEOPLE_TASKS[secId];
+  const count = people[secId].length;
+  // clear this person's keys
+  tasks.forEach((_,ti) => delete checks[secId+'_'+pi+'_'+ti]);
+  // shift later persons down
+  for (let i = pi+1; i < count; i++) {
+    tasks.forEach((_,ti) => {
+      checks[secId+'_'+(i-1)+'_'+ti] = checks[secId+'_'+i+'_'+ti];
+      delete checks[secId+'_'+i+'_'+ti];
+    });
+  }
+  people[secId].splice(pi, 1);
+  savePeople();
+  saveChecks();
+  renderPeopleSection(secId);
+}
+
+// ── NAV BADGE ─────────────────────────────────────────────────────────
+function updateNavBadge(secId) {
+  const el = document.getElementById('nbadge-' + secId);
+  if (!el) return;
+  if (SIMPLE[secId]) {
+    const tasks = SIMPLE[secId];
+    const done = tasks.filter((_,i) => checks[secId+'_'+i]).length;
+    el.textContent = done + '/' + tasks.length;
+  } else if (PEOPLE_TASKS[secId]) {
+    const ppl = people[secId] || [];
+    if (ppl.length === 0) { el.textContent = ''; return; }
+    const tasks = PEOPLE_TASKS[secId];
+    let d=0, tot=0;
+    ppl.forEach((_,pi) => tasks.forEach((_,ti) => { tot++; if(checks[secId+'_'+pi+'_'+ti]) d++; }));
+    el.textContent = d+'/'+tot;
+  }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+function show(id) {
+  ALL_SECTIONS.forEach(s => {
+    document.getElementById('sec-'+s).classList.toggle('active', s===id);
+    const nb = document.getElementById('nb-'+s);
+    if (nb) nb.classList.toggle('active', s===id);
+  });
+}
+
+// ── RESET ALL ─────────────────────────────────────────────────────────
+async function confirmResetAll() {
+  if (!confirm('Visszaállítod az összes pipát? (Nevek és jegyzetek megmaradnak. Ez MINDENKINÉL visszaáll!)')) return;
+  checks = {};
+  await saveChecks();
+  renderAll();
+}
+
+// ── RENDER ALL ────────────────────────────────────────────────────────
+function renderAll() {
+  Object.keys(SIMPLE).forEach(s => renderSimple(s));
+  renderCsopvez();
+  PERSON_SECTIONS.forEach(s => renderPeopleSection(s));
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+(async () => {
+  await loadShared();
+  loadLocalNotes();
+  renderAll();
+})();
+</script>
+</body>
+</html>
